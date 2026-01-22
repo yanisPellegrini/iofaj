@@ -3,29 +3,31 @@
 /*                                                        :::      ::::::::   */
 /*   pipes_handling.c                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: estellek <estellek@student.42.fr>          +#+  +:+       +#+        */
+/*   By: elandi <elandi@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/05 09:54:53 by elandi            #+#    #+#             */
-/*   Updated: 2026/01/14 16:48:03 by estellek         ###   ########.fr       */
+/*   Updated: 2026/01/22 10:41:41 by elandi           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "../../minishell.h"
 
+//creer une struct pour clean bien
 void	wait_processes(int count, int last_pid)
 {
 	int	i;
 	int	status;
-	int	wpid;
+	int	pid;
 
 	i = 0;
 	while (i < count)
 	{
-		wpid = waitpid(-1, &status, 0);
-		if (WIFEXITED(status) && wpid == last_pid)
+		pid = waitpid(-1, &status, 0);
+		if (WIFEXITED(status) && pid == last_pid)
 			g_exit = WEXITSTATUS(status);
 		i++;
 	}
+	signal_interactive();
 }
 
 void	check_pipe_situations(int i, int count, int (*fd)[2])
@@ -61,6 +63,7 @@ void	do_pipe(t_lexer *lexer, char **env, t_shell *shell)
 			close(fd_stdin);
 		if (fd_stdout != -1)
 			close(fd_stdout);
+		cleanup_shell(shell);
 		exit(1);
 	}
 	do_redirections(fd_stdin, fd_stdout);
@@ -71,8 +74,7 @@ void	do_pipe(t_lexer *lexer, char **env, t_shell *shell)
 		path_handling(shell, env);
 		exit(g_exit);
 	}
-	handle_builtins(shell, env, NULL);
-	free_split(cmd);
+	handle_builtins(shell, env, lexer);
 	exit(0);
 }
 

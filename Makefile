@@ -6,7 +6,8 @@ SRCS            =  src/main.c \
 				  src/init.c \
 				  src/quotes/split_quotes.c \
 				  src/quotes/quotes.c \
-				  src/builtins/env.c \
+				  src/builtins/env/env.c \
+				  src/builtins/env/get_env.c \
 				  src/builtins/cd/cd.c \
 				  src/builtins/cd/cd_utils.c \
 				  src/builtins/pwd.c \
@@ -21,8 +22,8 @@ SRCS            =  src/main.c \
 				  src/execution/exec.c \
 				  src/execution/error_exec.c \
 				  src/add_token.c \
-				  src/redirections/heredoc.c \
 				  src/redirections/handle_redirections.c \
+				  src/redirections/HEERDOC.c \
 				  src/redirections/open_redirections.c \
 				  src/utils_list.c \
 				  src/lexer.c \

@@ -6,7 +6,7 @@
 /*   By: elandi <elandi@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/06 09:44:48 by elandi            #+#    #+#             */
-/*   Updated: 2026/01/13 13:21:44 by elandi           ###   ########.fr       */
+/*   Updated: 2026/01/22 09:05:46 by elandi           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,20 +21,24 @@ void	add(t_env **env_copy, char *key, char *value)
 	if (!new)
 		return ;
 	new->key = ft_strdup(key);
+	if (!new->key)
+		return (free(new));
 	if (value)
 		new->value = ft_strdup(value);
 	else
 		new->value = NULL;
+	if (value && !new->value)
+		return (free_node(new));
 	new->next = NULL;
 	if (!*env_copy)
-	{
 		*env_copy = new;
-		return ;
+	else
+	{
+		tmp = *env_copy;
+		while (tmp->next)
+			tmp = tmp->next;
+		tmp->next = new;
 	}
-	tmp = *env_copy;
-	while (tmp->next)
-		tmp = tmp->next;
-	tmp->next = new;
 }
 
 static int	already_exists(t_env *env_copy, char *key)

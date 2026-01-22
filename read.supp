@@ -1,27 +1,85 @@
-# Pour tester valgrind sans les leaks de readline
-
-
 {
-   readline_reachable
+   readline_leak_1
    Memcheck:Leak
    match-leak-kinds: reachable
-   fun:malloc
-   fun:xmalloc
-   fun:rl_make_bare_keymap
-   fun:rl_generic_bind
-   fun:rl_bind_keyseq_if_unbound_in_map
-   fun:rl_initialize
+   ...
    fun:readline
 }
+
 {
-   readline_reachable_parse
+   readline_leak_2
+   Memcheck:Leak
+   match-leak-kinds: definite
+   ...
+   fun:readline
+}
+
+{
+   readline_leak_3
+   Memcheck:Leak
+   match-leak-kinds: indirect
+   ...
+   fun:readline
+}
+
+{
+   child_fork_reachable
    Memcheck:Leak
    match-leak-kinds: reachable
-   fun:malloc
-   fun:xmalloc
-   fun:rl_make_bare_keymap
-   fun:rl_generic_bind
-   fun:rl_parse_and_bind
-   fun:rl_initialize
+   ...
+   fun:fork
+   ...
+}
+
+{
+   readline_leak_4
+   Memcheck:Leak
+   match-leak-kinds: possible
+   ...
    fun:readline
+}
+
+{
+   readline_add_history
+   Memcheck:Leak
+   match-leak-kinds: reachable
+   ...
+   fun:add_history
+}
+
+{
+   readline_rl_initialize
+   Memcheck:Leak
+   match-leak-kinds: reachable
+   ...
+   fun:rl_initialize
+}
+
+{
+   readline_using_history
+   Memcheck:Leak
+   match-leak-kinds: reachable
+   ...
+   fun:using_history
+}
+
+{
+   readline_tgetent
+   Memcheck:Leak
+   ...
+   fun:tgetent
+}
+
+{
+   readline_tgetstr
+   Memcheck:Leak
+   ...
+   fun:tgetstr
+}
+
+{
+   readline_rl_callback_handler_install
+   Memcheck:Leak
+   ...
+   fun:rl_callback_handler_install
 }

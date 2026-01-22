@@ -6,7 +6,7 @@
 /*   By: elandi <elandi@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/11 15:34:35 by estellek          #+#    #+#             */
-/*   Updated: 2026/01/15 11:40:55 by elandi           ###   ########.fr       */
+/*   Updated: 2026/01/22 10:02:11 by elandi           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -38,27 +38,27 @@ int	loop(t_shell *shell, char **env)
 {
 	char	*buffer;
 	t_lexer	*lexer;
-	char	*prompt;
 
-	prompt = get_prompt(shell);
+	shell->prompt = get_prompt(shell);
 	while (1)
 	{
-		buffer = readline(prompt);
+		buffer = readline(shell->prompt);
 		if (!buffer)
 		{
 			printf("exit\n");
 			break ;
 		}
-		if (buffer[0] == '\0')
-			continue ;
-		add_history(buffer);
+		if (buffer[0] != '\0')
+			add_history(buffer);
 		lexer = init_lexer(buffer);
+		shell->lexer = lexer;
 		tokenize(lexer);
 		parse(shell, lexer, env);
-		free_lexer(lexer);
+		free_lexer(lexer, shell);
+		shell->lexer = NULL;
 	}
-	free(buffer);
-	free(prompt);
+	free(shell->prompt);
+	shell->prompt = NULL;
 	return (0);
 }
 
@@ -77,7 +77,5 @@ int	main(int argc, char **argv, char **env)
 	signal(SIGQUIT, SIG_IGN);
 	loop(&shell, env);
 	cleanup_shell(&shell);
-	if (shell.is_tty)
-		rl_clear_history();
 	return (g_exit);
 }

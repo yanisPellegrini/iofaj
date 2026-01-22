@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   builtins_handling.c                                :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: estellek <estellek@student.42.fr>          +#+  +:+       +#+        */
+/*   By: elandi <elandi@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/08 14:29:22 by elandi            #+#    #+#             */
-/*   Updated: 2026/01/14 16:53:00 by estellek         ###   ########.fr       */
+/*   Updated: 2026/01/20 12:22:24 by elandi           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -51,7 +51,7 @@ int	handle_builtins(t_shell *shell, char **env, t_lexer *lexer)
 	if (ft_strcmp(shell->cmd[0], "echo") == 0)
 		return (ft_echo(shell));
 	else if (ft_strcmp(shell->cmd[0], "pwd") == 0)
-		return (ft_pwd());
+		return (ft_pwd(shell));
 	else if (ft_strcmp(shell->cmd[0], "env") == 0)
 		return (print_env(shell));
 	else if (ft_strcmp(shell->cmd[0], "cd") == 0)

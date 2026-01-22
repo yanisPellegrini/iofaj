@@ -6,7 +6,7 @@
 /*   By: ypellegr <ypellegr@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/08 08:50:57 by elandi            #+#    #+#             */
-/*   Updated: 2026/01/20 09:57:26 by ypellegr         ###   ########.fr       */
+/*   Updated: 2026/01/22 12:57:53 by ypellegr         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -91,19 +91,26 @@ typedef struct quotes
 
 typedef struct s_shell
 {
-	int				is_tty;
 	char			**cmd;
 	char			*username;
-	char			**cmd_path;
+	char			*prompt;
 	t_env			*envp;
+	t_lexer			*lexer;
 }					t_shell;
+
+typedef struct s_pipe
+{
+	t_lexer			*lexers;
+	char			**cmd;
+	int				count;
+}					t_pipe;
 
 /*
 ** env
 */
-char				*get_path(char **env);
+char				*get_path(t_env *env);
 t_env				*create_env(char **env);
-void				init_env(char **env, t_shell *shell);
+void				init_env(void);
 void				init_shell(t_shell *shell, char **env);
 void				sort_env(t_env **env);
 int					print_env(t_shell *shell);
@@ -112,8 +119,8 @@ int					print_env(t_shell *shell);
 ** signal
 */
 void				sig_in(int signal);
-void				ctrl_backslash(int signal);
-
+void				signal_exec(void);
+void				signal_interactive(void);
 /*
 ** builtins
 */
@@ -124,7 +131,7 @@ int					cd_builtin(t_shell *shell, char **cmd);
 void				modify_pwd(t_shell *shell);
 void				modify_oldpwd(t_shell *shell);
 t_env				*ft_getenv(t_shell *shell, char *key);
-int					ft_pwd(void);
+int					ft_pwd(t_shell *shell);
 int					ft_unset(t_shell *shell, char *cmd);
 int					ft_echo(t_shell *shell);
 int					ft_export(t_shell *shell);
@@ -138,9 +145,9 @@ char				*join(t_env *current);
 ** cleanup
 */
 void				free_split(char **tab);
-void				free_lexer(t_lexer *lexer);
+void				free_lexer(t_lexer *lexer, t_shell *shell);
 void				cleanup_env(t_env **env);
-
+void				free_node(t_env *node);
 /*
 ** quotes
 */
@@ -153,25 +160,26 @@ char				*expand_variable(char *str, int *i, t_env *env,
 						t_quotes *q);
 
 /*
+** heredoc
+*/
+int		has_heredoc(char *buffer);
+int		tmp_file_do(char *heredoc_content, char *tmpfile);
+char	*read_heredoc_line(char *delim, t_env *env, int expand_vars);
+int		process_heredoc(t_token *tokens, t_env *env, char ***files_out);
+void	cleanup_heredoc_files(char **files, int count);
+
+/*
 ** pipes
 */
-
 int					count_pipes(char *buffer);
 int					add_pipe(t_lexer *lexer);
-
+void				free_pipes(t_lexer *lexers, int count);
 void				close_pipes(int count, int fd[count][2]);
 int					count_cmds(char **cmd);
 int					has_pipe(t_lexer *lexer);
 void				handle_pipes(t_lexer *lexer, char **env, t_shell *shell,
 						int count);
-
-/*
-** heredoc
-*/
-int					has_heredoc(char *buffer);
-char				*read_heredoc_line(char *delim);
-int					process_heredoc(t_token *tokens);
-int					tmp_file_do(char *heredoc_content, char *tmpfile);
+t_lexer				*ft_split_pipes(t_lexer *lexer, int count);
 
 /*
  ** execution
@@ -182,6 +190,8 @@ void				error_execution(char *path);
 void				build_path(t_shell *shell, char **env);
 void				error(char *cmd, char *msg, int exit_code);
 int					expand_exit(char *str, t_quotes *q, char *res);
+void				error_exec(char *msg, int exit, char *cmd);
+
 /*
 ** cleanup
 */
@@ -207,7 +217,9 @@ int					open_output(char *file, int *fd_stdout, t_type type);
 int					set_redirections(t_lexer *lexer, int *fd_stdin,
 						int *fd_stdout);
 void				do_redirections(int fd_stdin, int fd_stdout);
-
+void				get_cmd(t_shell *shell, t_lexer *lexer);
+int					dispatch_redirections(t_token *token, int *fd_stdin,
+						int *fd_stdout);
 /*
 ** lexer
 */

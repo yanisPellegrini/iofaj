@@ -6,20 +6,11 @@
 /*   By: elandi <elandi@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/13 09:07:09 by elandi            #+#    #+#             */
-/*   Updated: 2026/01/13 10:36:06 by elandi           ###   ########.fr       */
+/*   Updated: 2026/01/20 10:06:29 by elandi           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "../../minishell.h"
-
-int	dispatch_redirections(t_token *token, int *fd_stdin, int *fd_stdout)
-{
-	if (token->type == INPUT)
-		return (open_input(token->next->value, fd_stdin));
-	else if (token->type == OUTPUT || token->type == APPEND)
-		return (open_output(token->next->value, fd_stdout, token->type));
-	return (0);
-}
 
 int	set_redirections(t_lexer *lexer, int *fd_stdin, int *fd_stdout)
 {
@@ -73,7 +64,8 @@ void	do_redirections(int fd_stdin, int fd_stdout)
 	}
 }
 
-void	handle_redirections(t_shell *shell, char **env, t_lexer *lexer)
+static void	handle_builtin_with_redirections(t_shell *shell, char **env,
+		t_lexer *lexer)
 {
 	int	fd_stdin;
 	int	fd_stdout;
@@ -81,6 +73,8 @@ void	handle_redirections(t_shell *shell, char **env, t_lexer *lexer)
 	int	saved_stdout;
 	int	error;
 
+	fd_stdin = -1;
+	fd_stdout = -1;
 	saved_stdin = dup(0);
 	saved_stdout = dup(1);
 	error = set_redirections(lexer, &fd_stdin, &fd_stdout);
@@ -97,4 +91,15 @@ void	handle_redirections(t_shell *shell, char **env, t_lexer *lexer)
 	do_redirections(fd_stdin, fd_stdout);
 	handle_builtins(shell, env, lexer);
 	restore_saved(&saved_stdin, &saved_stdout);
+}
+
+void	handle_redirections(t_shell *shell, char **env, t_lexer *lexer)
+{
+	if (is_builtin(shell))
+		handle_builtin_with_redirections(shell, env, lexer);
+	else
+	{
+		shell->lexer = lexer;
+		handle_builtins(shell, env, lexer);
+	}
 }

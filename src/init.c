@@ -6,52 +6,62 @@
 /*   By: elandi <elandi@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/11 22:12:21 by estellek          #+#    #+#             */
-/*   Updated: 2026/01/08 11:07:46 by elandi           ###   ########.fr       */
+/*   Updated: 2026/01/22 10:01:08 by elandi           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "../minishell.h"
 
+int	lst_size(t_env *env)
+{
+	int	i;
+
+	i = 0;
+	while (env)
+	{
+		i++;
+		env = env->next;
+	}
+	return (i);
+}
+
 void	init_shell(t_shell *shell, char **env)
 {
 	shell->envp = NULL;
 	shell->username = NULL;
-	shell->cmd_path = NULL;
 	shell->cmd = NULL;
-	shell->is_tty = isatty(0);
+	shell->lexer = NULL;
+	shell->prompt = NULL;
 	if (!getenv("USER"))
 	{
 		shell->username = ft_strdup("minishell");
-		init_env(env, shell);
+		init_env();
 	}
 	else
 	{
 		shell->envp = create_env(env);
 		shell->username = ft_strdup(getenv("USER"));
-		shell->cmd_path = ft_split(get_path(env), ':');
 	}
 }
 
-char	*get_path(char **env)
+char	*get_path(t_env *env)
 {
-	int	i;
+	t_env	*tmp;
 
-	i = 0;
-	while (env[i])
+	tmp = env;
+	while (tmp)
 	{
-		if (ft_strncmp(env[i], "PATH=", 5) == 0)
-			return (env[i] + 5);
-		i++;
+		if (ft_strcmp(tmp->key, "PATH") == 0)
+			return (tmp->value);
+		tmp = tmp->next;
 	}
 	return (NULL);
 }
 
-void	init_env(char **env, t_shell *shell)
+void	init_env(void)
 {
 	char	cwd[4096];
 
-	(void)env;
-	(void)shell;
 	getcwd(cwd, sizeof(cwd));
 }
 

@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   exec.c                                             :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: elandi <elandi@student.42.fr>              +#+  +:+       +#+        */
+/*   By: estellek <estellek@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/13 19:29:39 by estellek          #+#    #+#             */
-/*   Updated: 2026/01/15 11:10:03 by elandi           ###   ########.fr       */
+/*   Updated: 2026/01/21 21:55:26 by estellek         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,25 +27,49 @@ char	*join_path(char *dir, char *cmd)
 		free(path);
 	return (path);
 }
-/*toujours free avant un exit :) */
-void	execution(char *path, char **cmd, char **env)
+
+// exit 1 mais faut clean !!
+void	execution(char *path, char **cmd, char **env, t_shell *shell)
 {
 	pid_t	pid;
 	int		status;
+	int		fd_stdin;
+	int		fd_stdout;
 
+	signal_exec();
 	pid = fork();
 	if (pid == 0)
 	{
+		if (shell->lexer)
+		{
+			if (set_redirections(shell->lexer, &fd_stdin, &fd_stdout) == 0)
+				do_redirections(fd_stdin, fd_stdout);
+		}
 		if (execve(path, cmd, env) == -1)
 			error_execution(path);
 	}
 	else if (pid > 0)
 	{
-		if (waitpid(pid, &status, 0) == -1) 
+		if (waitpid(pid, &status, 0) == -1)
 			exit(1);
 		if (WIFEXITED(status))
 			g_exit = WEXITSTATUS(status);
+		signal_interactive();
 	}
+}
+
+char	**get_full_path(t_shell *shell)
+{
+	char	*path_value;
+	char	**paths;
+
+	path_value = get_path(shell->envp);
+	if (!path_value)
+		return (NULL);
+	paths = ft_split(path_value, ':');
+	if (!paths)
+		return (NULL);
+	return (paths);
 }
 
 void	build_path(t_shell *shell, char **env)
@@ -54,34 +78,25 @@ void	build_path(t_shell *shell, char **env)
 	char	**paths;
 	int		i;
 
-	i = 0;
-	paths = ft_split(get_path(env), ':');
+	paths = get_full_path(shell);
 	if (!paths)
-		return (error(shell->cmd[0], ": command not found\n", 127));
+		return (error_exec(": command not found\n", 127, shell->cmd[0]));
+	i = 0;
+	final = NULL;
 	while (paths[i])
 	{
 		final = join_path(paths[i], shell->cmd[0]);
 		if (final && access(final, X_OK) == 0)
-		{
-			execution(final, shell->cmd, env);
-			free(final);
-			free_split(paths);
-			return ;
-		}
+			break ;
 		free(final);
+		final = NULL;
 		i++;
 	}
 	free_split(paths);
-	if (shell->cmd && shell->cmd[0])
-		error(shell->cmd[0], ": command not found\n", 127);
-}
-
-void	error_exec(char *msg, int exit, char *cmd)
-{
-	write(2, "minishell: ", 11);
-	write(2, cmd, ft_strlen(cmd));
-	write(2, msg, ft_strlen(msg));
-	g_exit = exit;
+	if (!final)
+		return (error_exec(": command not found\n", 127, shell->cmd[0]));
+	execution(final, shell->cmd, env, shell);
+	free(final);
 }
 
 void	path_handling(t_shell *shell, char **env)
@@ -97,7 +112,7 @@ void	path_handling(t_shell *shell, char **env)
 					shell->cmd[0]));
 		if (access(shell->cmd[0], X_OK) == -1)
 			return (error_exec(": Permission denied\n", 126, shell->cmd[0]));
-		execution(shell->cmd[0], shell->cmd, env);
+		execution(shell->cmd[0], shell->cmd, env, shell);
 	}
 	else
 		build_path(shell, env);

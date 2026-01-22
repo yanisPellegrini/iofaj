@@ -5,8 +5,8 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: elandi <elandi@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/10/13 19:13:55 by estellek          #+#    #+#             */
-/*   Updated: 2026/01/13 10:36:15 by elandi           ###   ########.fr       */
+/*   Created: 2026/01/20 10:06:01 by elandi            #+#    #+#             */
+/*   Updated: 2026/01/20 12:18:33 by elandi           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,20 +21,21 @@ int	cd_hyphen(t_shell *shell)
 	if (!tmp || !tmp->value)
 	{
 		write(2, "cd: OLDPWD not set\n", 19);
-		g_exit = 1;
 		return (1);
 	}
-	oldpwd = tmp->value;
+	oldpwd = ft_strdup(tmp->value);
+	if (!oldpwd)
+		return (1);
 	modify_oldpwd(shell);
 	if (chdir(oldpwd) != 0)
 	{
-		write(2, "cd", 2);
-		write(2, shell->cmd[1], ft_strlen(shell->cmd[1]));
-		write(2, ": No such file or directory\n", 28);
+		write(2, "minishell: cd: No such file or directory\n", 42);
+		free(oldpwd);
 		return (1);
 	}
 	modify_pwd(shell);
-	ft_putendl_fd(oldpwd, 1);
+	printf("%s\n", oldpwd);
+	free(oldpwd);
 	g_exit = 0;
 	return (0);
 }
@@ -43,18 +44,18 @@ int	execute_cd(t_shell *shell, char *path)
 {
 	if (access(path, F_OK) == -1)
 	{
-		error("cd", ": No such file or directory\n", 1);
+		error_exec(" cd: No such file or directory\n", 1, shell->cmd[1]);
 		return (1);
 	}
 	if (access(path, X_OK) == -1)
 	{
-		error("cd", ": Permission denied\n", 1);
+		error_exec(" cd: Permission denied\n", 1, shell->cmd[1]);
 		return (1);
 	}
 	modify_oldpwd(shell);
 	if (chdir(path) != 0)
 	{
-		error("cd", ": No such file or directory\n", 1);
+		error_exec(" cd : No such file or directory\n", 1, shell->cmd[1]);
 		return (1);
 	}
 	modify_pwd(shell);
@@ -68,17 +69,12 @@ int	check_cd_args(char **cmd)
 
 	if (cmd[1] && cmd[2])
 	{
-		error("cd", ": too many arguments\n", 1);
-		return (1);
-	}
-	if (cmd[1] && access(cmd[1], F_OK) == -1)
-	{
-		error(cmd[1], ": No such file or directory\n", 1);
+		error_exec("cd: too many arguments\n", 1, cmd[0]);
 		return (1);
 	}
 	if (cmd[1] && stat(cmd[1], &sb) == 0 && !S_ISDIR(sb.st_mode))
 	{
-		error(cmd[1], ": Not a directory\n", 1);
+		error_exec("cd: not a directory\n", 1, cmd[1]);
 		return (1);
 	}
 	return (0);
@@ -116,7 +112,7 @@ int	cd_builtin(t_shell *shell, char **cmd)
 	path = get_cd_path(shell, cmd);
 	if (!path)
 		return (1);
-	if (getcwd(cwd, 1024) == NULL)
-		write(2, "No such file or directory\n", 26);
+	if (getcwd(cwd, 1024) == NULL && path[0] != '/')
+		write(2, "minishell: cd: No such file or directory\n", 42);
 	return (execute_cd(shell, path));
 }

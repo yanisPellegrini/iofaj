@@ -6,7 +6,7 @@
 /*   By: elandi <elandi@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/30 12:40:29 by ypellegr          #+#    #+#             */
-/*   Updated: 2025/11/12 14:12:09 by elandi           ###   ########.fr       */
+/*   Updated: 2026/01/20 10:44:31 by elandi           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -82,11 +82,9 @@ void	parse_elements(char *str, t_quotes *q, char delimiter, t_env *env)
 char	**split_with_quotes(char *str, char delimiter, t_env *env)
 {
 	t_quotes	q;
-	int			element_count;
 	char		*tmp;
 
-	element_count = count_elements(str, delimiter);
-	q.result = malloc(sizeof(char *) * (element_count + 1));
+	q.result = malloc(sizeof(char *) * (count_elements(str, delimiter) + 1));
 	if (!q.result)
 		return (NULL);
 	q.start = 0;

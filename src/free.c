@@ -6,13 +6,13 @@
 /*   By: elandi <elandi@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/11 16:50:59 by estellek          #+#    #+#             */
-/*   Updated: 2026/01/06 10:03:40 by elandi           ###   ########.fr       */
+/*   Updated: 2026/01/22 10:01:27 by elandi           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "../minishell.h"
 
-void	free_lexer(t_lexer *lexer)
+void	free_lexer(t_lexer *lexer, t_shell *shell)
 {
 	t_token	*current;
 	t_token	*next;
@@ -29,6 +29,11 @@ void	free_lexer(t_lexer *lexer)
 	}
 	free(lexer->input);
 	free(lexer);
+	if (shell->cmd)
+	{
+		free_split(shell->cmd);
+		shell->cmd = NULL;
+	}
 }
 
 void	free_split(char **tab)
@@ -64,23 +69,23 @@ void	cleanup_env(t_env **env)
 
 void	cleanup_shell(t_shell *shell)
 {
-	int	i;
-
 	if (!shell)
 		return ;
 	if (shell->envp)
 		cleanup_env(&shell->envp);
-	if (shell->cmd_path)
-	{
-		i = 0;
-		while (shell->cmd_path[i])
-			free(shell->cmd_path[i++]);
-		free(shell->cmd_path);
-		shell->cmd_path = NULL;
-	}
 	if (shell->username)
 	{
 		free(shell->username);
 		shell->username = NULL;
+	}
+}
+
+void	free_node(t_env *node)
+{
+	if (node)
+	{
+		free(node->key);
+		free(node->value);
+		free(node);
 	}
 }

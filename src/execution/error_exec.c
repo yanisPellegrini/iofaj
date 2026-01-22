@@ -3,14 +3,22 @@
 /*                                                        :::      ::::::::   */
 /*   error_exec.c                                       :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: elandi <elandi@student.42.fr>              +#+  +:+       +#+        */
+/*   By: estellek <estellek@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 10:54:31 by elandi            #+#    #+#             */
-/*   Updated: 2026/01/08 10:05:57 by elandi           ###   ########.fr       */
+/*   Updated: 2026/01/19 21:38:34 by estellek         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "../../minishell.h"
+
+void	error_exec(char *msg, int exit, char *cmd)
+{
+	write(2, "minishell: ", 11);
+	write(2, cmd, ft_strlen(cmd));
+	write(2, msg, ft_strlen(msg));
+	g_exit = exit;
+}
 
 void	error(char *cmd, char *msg, int exit_code)
 {
@@ -35,7 +43,6 @@ int	is_dir(char *path)
 	return (S_ISDIR(sb.st_mode));
 }
 
-//to see, if else if else return 126 ?
 void	error_execution(char *path)
 {
 	if (access(path, X_OK) == -1)

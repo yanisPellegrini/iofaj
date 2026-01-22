@@ -6,7 +6,7 @@
 /*   By: elandi <elandi@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/05 09:53:58 by elandi            #+#    #+#             */
-/*   Updated: 2026/01/13 08:48:40 by elandi           ###   ########.fr       */
+/*   Updated: 2026/01/22 10:23:44 by elandi           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -49,4 +49,26 @@ int	count_cmds(char **cmd)
 	while (cmd[i])
 		i++;
 	return (i);
+}
+
+void	free_pipes(t_lexer *lexers, int count)
+{
+	int		i;
+	t_token	*current;
+	t_token	*next;
+
+	i = 0;
+	while (i < count)
+	{
+		current = lexers[i].prev;
+		while (current)
+		{
+			next = current->next;
+			free(current->value);
+			free(current);
+			current = next;
+		}
+		i++;
+	}
+	free(lexers);
 }

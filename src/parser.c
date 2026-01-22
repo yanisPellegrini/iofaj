@@ -6,7 +6,7 @@
 /*   By: ypellegr <ypellegr@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/06 09:44:29 by elandi            #+#    #+#             */
-/*   Updated: 2026/01/20 12:10:31 by ypellegr         ###   ########.fr       */
+/*   Updated: 2026/01/22 13:03:25 by ypellegr         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -40,34 +40,6 @@ int	count_commands(t_token *tokens)
 	return (i);
 }
 
-char	*tokens_to_single_cmd(t_token *start, t_token *end)
-{
-	char	*cmd;
-	t_token	*current;
-	int		len;
-
-	len = 0;
-	current = start;
-	while (current && current != end && current->type == WORD)
-	{
-		len += ft_strlen(current->value) + 1;
-		current = current->next;
-	}
-	cmd = malloc(len + 1);
-	if (!cmd || len == 0)
-		return (NULL);
-	cmd[0] = '\0';
-	current = start;
-	while (current && current != end && current->type == WORD)
-	{
-		ft_strcat(cmd, current->value);
-		current = current->next;
-		if (current && current != end && current->type == WORD)
-			ft_strcat(cmd, " ");
-	}
-	return (cmd);
-}
-
 void	process_tokens(t_token *tokens, t_shell *shell)
 {
 	t_token	*current;
@@ -82,7 +54,7 @@ void	process_tokens(t_token *tokens, t_shell *shell)
 		{
 			prev = current;
 			current = current->next;
-			continue;
+			continue ;
 		}
 		if (current->type == WORD)
 		{
@@ -95,61 +67,71 @@ void	process_tokens(t_token *tokens, t_shell *shell)
 	}
 }
 
-t_lexer	*ft_split_pipes(t_lexer *lexer, int count)
-{
-	t_lexer	*lexers;
-	t_token	*current;
-	t_token	*prev;
-	int		i;
-
-	lexers = malloc(sizeof(t_lexer) * count);
-	current = lexer->prev;
-	i = -1;
-	while (++i < count)
-	{
-		lexers[i].prev = current;
-		lexers[i].input = NULL;
-		prev = NULL;
-		while (current && current->type != PIPE)
-		{
-			prev = current;
-			current = current->next;
-		}
-		if (prev)
-			prev->next = NULL;
-		if (current)
-			current = current->next;
-	}
-	return (lexers);
-}
-
-void	parse(t_shell *shell, t_lexer *lexer, char **env)
+void	process_pipes(t_lexer *lexer, t_shell *shell, char **env)
 {
 	int		count;
-	t_lexer	*lexers;
+	t_lexer	*split_cmds;
 
-	process_tokens(lexer->prev, shell);
-	if (has_heredoc(lexer->input))
-		process_heredoc(lexer->prev);
 	if (has_pipe(lexer))
 	{
 		count = count_pipes(lexer->input);
-		lexers = ft_split_pipes(lexer, count);
-		if (!lexers)
+		split_cmds = ft_split_pipes(lexer, count);
+		if (!split_cmds)
 			return ;
-		handle_pipes(lexers, env, shell, count);
-		free(lexers);
+		handle_pipes(split_cmds, env, shell, count);
+		free_pipes(split_cmds, count);
+	}
+}
+
+static void	execute_command(t_shell *shell, t_lexer *lexer, char **env)
+{
+	if (has_pipe(lexer))
+	{
+		process_pipes(lexer, shell, env);
 	}
 	else if (has_redirection(lexer))
 	{
-		shell->cmd = list_to_array(lexer->prev);
+		if (!shell->cmd)
+			shell->cmd = list_to_array(lexer->prev);
 		handle_redirections(shell, env, lexer);
-		free_split(shell->cmd);
+		if (shell->cmd)
+		{
+			free_split(shell->cmd);
+			shell->cmd = NULL;
+		}
 	}
 	else
 	{
 		shell->cmd = list_to_array(lexer->prev);
 		handle_builtins(shell, env, lexer);
-		free_split(shell->cmd);
 	}
+}
+
+void	parse(t_shell *shell, t_lexer *lexer, char **env)
+{
+	int		heredoc_count;
+	char	**heredoc_files;
+
+	shell->lexer = lexer;
+	heredoc_files = NULL;
+	heredoc_count = 0;
+	if (shell->cmd)
+	{
+		free_split(shell->cmd);
+		shell->cmd = NULL;
+	}
+	process_tokens(lexer->prev, shell);
+	if (has_heredoc(lexer->input))
+	{
+		heredoc_count = process_heredoc(lexer->prev, shell->envp,
+				&heredoc_files);
+		if (heredoc_count < 0)
+		{
+			cleanup_heredoc_files(heredoc_files, 0);
+			return ;
+		}
+	}
+	execute_command(shell, lexer, env);
+	if (heredoc_count > 0)
+		cleanup_heredoc_files(heredoc_files, heredoc_count);
 }
